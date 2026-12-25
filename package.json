@@ -1,0 +1,14 @@
+{
+  "name": "reptiliano-secreto",
+  "version": "1.0.0",
+  "description": "Jogo de papéis secretos numa nave: a Tripulação quer chegar em casa, e os Reptilianos disfarçados querem esquentar tudo.",
+  "main": "dev-server.js",
+  "scripts": {
+    "start": "node dev-server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "CC-BY-NC-SA-4.0"
+}
