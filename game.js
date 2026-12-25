@@ -355,6 +355,7 @@
             if (ev.type === 'eject') {
               st.alive[d.who] = false;
               if (st.roles[d.who] === 'chief') return end(st, 'crew', 'ejected');
+              if (aliveIds(st).length < 3) return end(st, null, 'left');
               if (st.holder === d.who) st.holder = null;
             }
             return toCommand(st);

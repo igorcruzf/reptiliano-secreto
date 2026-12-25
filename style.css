@@ -207,7 +207,7 @@ html:not([data-screen='game']) #app > .dock { margin: 20px calc(var(--borda) * -
 .painel h2 { font-size: 19px; overflow-wrap: anywhere; }
 .painel .lead { margin-top: 3px; font-size: 15.5px; line-height: 1.3; color: var(--lilas); text-wrap: pretty; }
 html[data-screen='game'] #app > .palco { padding: 2px var(--borda); overflow: hidden; }
-.recado { flex: none; padding: 8px 14px; border-radius: 14px; background: var(--chapa); color: var(--creme); font-size: 14.5px; line-height: 1.3; }
+.recado { justify-self: start; margin-bottom: 6px; padding: 5px 12px; border-radius: 12px; background: var(--chapa); color: var(--creme); font-size: 14px; line-height: 1.3; }
 .palco > .peca, .palco > .nave-lugar { flex: 1 1 0; width: 100%; min-height: 0; }
 .peca svg { width: 100%; height: 100%; overflow: visible; user-select: none; -webkit-user-select: none; }
 .peca [data-action='pick'], .peca [data-ziper] { touch-action: none; }

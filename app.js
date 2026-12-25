@@ -47,7 +47,7 @@
     holding: () => !!drag,
     closed: () => { ship.fecha(); clearTimeout(wake); },
     action: (a, el, st) => (actions[a] ? actions[a](el, st) : act(a)),
-    anytime: ['sheet', 'sheetClose', 'ship', 'flip'],
+    anytime: ['sheet', 'sheetClose', 'ship'],
   });
   const { S, h, plural, ask, toast, act, rest, render, isHost, trocaBtn, resumeBox, homeForm, avatarBox, inviteUrl, tableUrl, tableButton, qr, start } = base;
 
@@ -78,22 +78,30 @@
 
   /** Quanto tempo a nave leva para contar como a partida acabou, e depois para tirar os disfarces, um por um. */
   const LONG = { motor: 7300, estufa: 9000, ejected: 12500, elected: 200 };
+  /** E o que ela leva para contar o que não acabou a partida: a ordem que ligou, e se quem saiu era o Basilisco. */
+  const ORDER = 3000, EJECT = 11300;
+  const BUTTON = 7200, REVOLT = 3600;
   const reveal = (st) => 4300 + 700 * (R.REPTILES[st.total] + 1);
   const VOTES = 5000;
 
   /**
-   * Os celulares não passam na frente da nave: quando os votos abrem, e quando a partida acaba, eles mandam olhar para a mesa até a
-   * cena terminar. As regras já andaram, e S.state já é o novo.
+   * Os celulares não passam na frente da nave: quando os votos abrem, uma ordem liga ou alguém vai pro espaço, eles mandam olhar para
+   * a mesa até a cena contar. A tela da espera é sempre a mesma: se só o fim tivesse uma, ela já contava que acabou. As regras já
+   * andaram, e S.state já é o novo.
    */
   function paced(st) {
     if (S.table) return st;
     const was = S.was;
     S.was = st;
-    if (was && was.match === st.match && was.step !== st.step && R.LIVE.includes(was.phase)) {
-      const now = Date.now();
+    if (was && was.match !== st.match) S.hold = null;
+    else if (was && was.step !== st.step && R.LIVE.includes(was.phase)) {
       const opened = was.phase === 'vote' && st.last && (!was.last || was.last.step !== st.last.step) ? VOTES : 0;
-      if (opened) S.hold = { votes: now + opened, until: now + opened };
-      if (st.phase === 'end' && LONG[st.why]) S.hold = { votes: now + opened, until: now + opened + LONG[st.why] + reveal(st) + (st.revolted ? 3600 : 0) };
+      const scene = st.scene && (!was.scene || was.scene.n !== st.scene.n) ? st.scene.kind : '';
+      const linked = st.motor > was.motor || st.estufa > was.estufa;
+      const ended = st.phase === 'end' && LONG[st.why];
+      const told = ended ? LONG[st.why] + reveal(st) : linked ? ORDER : scene === 'eject' ? EJECT : 0;
+      const wait = opened + told + (told && scene === 'button' ? BUTTON : 0) + (told && st.revolted ? REVOLT : 0);
+      if (wait) { const now = Date.now(); S.hold = { votes: now + opened, until: now + wait }; }
     }
     if (!S.hold) return st;
     const now = Date.now();
@@ -204,7 +212,7 @@
 
   /** A turma no palco: o último voto de cada um, quem está no cargo e quem saiu da nave. */
   function crew(st, { action = '', why = () => '', votes = st.last && st.phase !== 'vote' ? st.last.votes : {} } = {}) {
-    const pair = st.held === 'votes' ? [st.last.captain, st.last.engineer] : st.phase === 'command' ? [st.holder] : [st.captain, st.engineer];
+    const pair = st.held === 'votes' ? [st.last.captain, st.last.engineer] : st.held ? [] : st.phase === 'command' ? [st.holder] : [st.captain, st.engineer];
     const people = st.order.map((id) => {
       const p = byId(st, id);
       const k = pair.indexOf(id);
@@ -236,7 +244,7 @@
     const mine = st.holder === st.me;
     return play({
       title: mine ? 'O quepe é seu' : h(titulo),
-      lead: mine ? `Escolha quem vai com você. Depois desta votação, o quepe volta para onde estava.` : h(sub),
+      lead: mine ? `Escolha quem vai com você. Depois desta votação, o quepe volta para a esquerda de quem passou para você.` : h(sub),
       art: idle(st),
       dock: can ? go('quepe', mine ? `Escolher ${N.engenheiro}` : 'O quepe está comigo') : '',
       links: [...always(st), st.radar ? link('radarAgain', 'Rever o radar') : ''],
@@ -335,21 +343,16 @@
   const radarKey = (st) => `${st.match}:${st.motor}:${st.estufa}`;
 
   function heldView(st) {
-    const won = st.last && st.last.passed;
-    return play({
-      title: st.held === 'votes' ? 'Os votos abriram' : 'Olhem a nave',
-      lead: st.held === 'votes' ? (won ? 'A dupla passou.' : 'A dupla não passou.') : 'A partida está acabando.',
-      art: idle(st),
-    });
+    const ship = showsShip(st);
+    return play({ title: st.held === 'votes' ? 'Os votos abriram' : 'Olhem a nave', lead: ship ? '' : st.held === 'votes' ? 'Olhem a nave, na tela da mesa.' : 'Ela conta o que aconteceu.', art: ship ? 'ship' : crew(st, { votes: {} }) });
   }
 
   function matchView(st) {
     if (st.held) return heldView(st);
     const news = st.playing && ['command', 'vote'].includes(st.phase) ? newsView(st) : '';
     const html = news || { command: commandView, vote: voteView, orders: ordersView, choice: choiceView, button: buttonView, power: powerView }[st.phase](st);
-    if (st.playing && !st.aboard) return html.replace('<section class="palco">', '<p class="recado">Você está no espaço: acompanhe, mas não conte nada.</p><section class="palco">');
-    if (!st.playing) return html.replace('<section class="palco">', '<p class="recado">Você chegou no meio. Assista, e entre na próxima partida.</p><section class="palco">');
-    return html;
+    const told = st.playing && !st.aboard ? 'Você está no espaço: acompanhe, mas não conte nada.' : !st.playing ? 'Você chegou no meio. Assista, e entre na próxima partida.' : '';
+    return told ? html.replace('<section class="painel">', `<section class="painel"><p class="recado">${told}</p>`) : html;
   }
 
   // ---------------------------------------------------------------- a folha do zíper
@@ -435,11 +438,16 @@
   // ---------------------------------------------------------------- redesenho
 
   /** A partida andou: some o que era do momento de antes. Na primeira vez, a folha do papel já vem aberta. */
+  /** O que a pessoa já viu e guardou continua guardado se a página recarregar: a folha do resultado não abre de novo na mesa. */
+  const KEEP = 'reptiliano-secreto:guardou';
+  const kept = (st) => { try { const k = JSON.parse(localStorage.getItem(KEEP)); return k && k.id === `${st.code}:${st.match}` ? { exams: Number(k.exams) || 0, radar: k.radar || null } : {}; } catch { return {}; } };
+  const keep = (st, what) => { local(what); try { localStorage.setItem(KEEP, JSON.stringify({ id: `${st.code}:${st.match}`, exams: S.exams, radar: S.radar })); } catch { /* sem memória, só não lembra */ } };
+
   function before(st, moved) {
     dress(st);
     if (S.state && S.state !== st) dress(S.state);
     if (moved) Object.assign(S, { quepe: false, who: null, sel: -1 });
-    if (S.match !== st.match) Object.assign(S, { match: st.match, exams: 0, radar: null, sheet: false, ship: null });
+    if (S.match !== st.match) Object.assign(S, { match: st.match, exams: 0, radar: null, sheet: false, ship: null }, kept(st));
     if (S.table) return;
     if (R.LIVE.includes(st.phase) && st.playing && S.seen !== st.match) S.sheet = true;
     if (st.phase === 'end' || st.phase === 'lobby') S.sheet = false;
@@ -478,8 +486,8 @@
     sheet: () => local({ sheet: true }),
     sheetClose: (el, st) => local({ sheet: false, seen: st.match }),
     ship: (el, st) => local({ ship: !showsShip(st) }),
-    examOk: () => local({ exams: S.exams + 1 }),
-    radarOk: (el, st) => local({ radar: radarKey(st) }),
+    examOk: (el, st) => keep(st, { exams: S.exams + 1 }),
+    radarOk: (el, st) => keep(st, { radar: radarKey(st) }),
     radarAgain: () => local({ radar: null }),
     // a dupla
     quepe: () => local({ quepe: !S.quepe, who: null }),
@@ -509,7 +517,7 @@
       act(st.power, { who: id });
     },
     async skip(el, st) {
-      if (await ask(`Voltar a rodada sem ${nameIn(st, onTurn(st))}? As ordens vão para o lixo, e a mesa escolhe outra dupla.`, 'Voltar a rodada')) act('skip');
+      if (await ask(`Voltar a rodada sem ${nameIn(st, onTurn(st))}? As ordens vão para o lixo, e a mesa escolhe outra dupla.`, 'Voltar a rodada', { noLabel: 'Cancelar' })) act('skip');
     },
   };
 
@@ -523,6 +531,7 @@
   function throwAway(i, from = { dx: 0, dy: 0 }) {
     const el = document.querySelector('#app [data-peca="palco"]');
     const g = el && el.querySelector(`[data-action="pick"][data-i="${i}"]`);
+    if (!S.state || !S.state.hand) { drag = null; render(); return; } // a rodada voltou com a carta no dedo
     if (!g || !el.m || CALMO || i < 0) { drag = null; if (!discard(i)) render(); return; }
     const q = S.state.hand.length;
     const step = S.state.step;
@@ -552,7 +561,7 @@
       return;
     }
     const card = e.target.closest('[data-action="pick"]');
-    if (card && !Base.resting()) drag = { kind: 'card', el, card, i: Number(card.dataset.i), id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+    if (card && !Base.resting()) drag = { kind: 'card', el, card, i: Number(card.dataset.i), id: e.pointerId, x: e.clientX, y: e.clientY, on: false, step: S.state.step };
   });
   const grab = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch { /* o window resolve */ } };
 
@@ -566,6 +575,7 @@
       return;
     }
     const dx = (e.clientX - drag.x) / el.k;
+    if (!S.state || S.state.step !== drag.step) { drag = null; render(); return; } // a rodada andou com a carta no dedo
     if (!drag.on) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return;
       drag.on = true;
@@ -592,7 +602,7 @@
     drag = null;
     if (d.kind === 'zip') { zipUp(d.el, d.a); if (S.pending) render(); return; }
     if (!d.on) { if (S.pending) render(); return; } // foi só um toque: quem cuida é o clique
-    if (e.type !== 'pointercancel' && C.noAlvo(d.el.m, d.i, d.dx, d.dy)) return throwAway(d.i, { dx: d.dx, dy: d.dy });
+    if (e.type !== 'pointercancel' && S.state && S.state.step === d.step && C.noAlvo(d.el.m, d.i, d.dx, d.dy)) return throwAway(d.i, { dx: d.dx, dy: d.dy });
     render();
   }
   window.addEventListener('pointerup', letGo);

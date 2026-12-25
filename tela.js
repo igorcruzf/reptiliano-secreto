@@ -74,7 +74,7 @@
     // os votos abriram
     if (antes.phase === 'vote' && st.phase !== 'vote' && st.last && st.last.step !== (antes.last || {}).step) {
       const { captain, engineer, votes, passed } = st.last;
-      const abertos = { fase: 'revelado', dupla: [captain, engineer], cargo: null, cena: null, ...parado, pessoas: pessoasAntes().map((p) => ({ ...p, votou: p.id in votes, voto: p.id in votes ? votes[p.id] : null })) };
+      const abertos = { fase: 'revelado', dupla: [captain, engineer], emprestado: !!antes.holder, cargo: null, cena: null, ...parado, pessoas: pessoasAntes().map((p) => ({ ...p, votou: p.id in votes, voto: p.id in votes ? votes[p.id] : null })) };
       l.push({ estado: { ...retrato(st), ...abertos }, ms: 5200 });
       if (passed && st.phase === 'orders') l.push({ estado: { ...retrato(st), ...parado }, ms: 2200 });
     }

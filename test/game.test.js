@@ -417,3 +417,25 @@ test('quem chega no meio assiste, sem papel, e entra na próxima', () => {
   t.act('ana', 'start');
   assert.ok(t.view('zeca').role);
 });
+
+test('mandar alguém pro espaço com três na nave acaba a partida: com dois não se joga', () => {
+  let achou = 0;
+  for (let k = 0; k < 60 && !achou; k++) {
+    const t = start(5, `dois${k}`);
+    for (let r = 0; r < 12 && t.st.phase === 'command'; r++) {
+      const cap = t.alive()[r % t.alive().length];
+      const eng = t.can(cap).find((id) => id !== t.chief);
+      if (eng) t.round(cap, eng, R.ESTUFA);
+      if (t.st.phase === 'power' && t.st.power !== 'eject') usePower(t);
+    }
+    if (t.st.phase !== 'power') continue;
+    const outros = t.alive().filter((id) => id !== t.chief && id !== t.st.captain);
+    const alvo = outros.pop();
+    while (t.alive().length > 3) { const id = outros.pop(); t.act(id, '$leave', { player: id }); }
+    assert.equal(t.st.phase, 'power');
+    t.act(t.st.captain, 'eject', { who: alvo });
+    assert.deepEqual([t.st.phase, t.st.won, t.st.why], ['end', null, 'left']);
+    achou++;
+  }
+  assert.ok(achou);
+});

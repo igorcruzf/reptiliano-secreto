@@ -44,3 +44,12 @@ test('cada voto só muda um retrato; o último abre a cena dos votos', () => {
   t.act('edu', 'vote', { yes: false });
   assert.deepEqual(T.cenas(was, view(t)).map((x) => x.estado.fase), ['revelado', 'capitao', 'capitao']);
 });
+
+test('depois da troca de comando, a cena dos votos sabe que o quepe era emprestado', () => {
+  const t = table(8, 'emprestado');
+  t.act('ana', 'start');
+  t.act('ana', 'propose', { who: t.can('ana')[0] });
+  let was;
+  for (const id of t.alive()) { was = view(t); t.act(id, 'vote', { yes: false }); }
+  for (const [holder, deve] of [[null, false], ['ana', true]]) assert.equal(T.cenas({ ...was, holder }, view(t))[0].estado.emprestado, deve);
+});
