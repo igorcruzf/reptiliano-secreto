@@ -383,6 +383,12 @@
     return Object.keys(st.roles).filter((id) => id !== me && isReptile(st.roles[id])).map((id) => ({ id, role: st.roles[id] }));
   }
 
+  /** Vence o lado inteiro, também quem foi pro espaço. Encerrada antes, a partida não conta. */
+  function results(st) {
+    if (st.phase !== 'end' || !st.won) return null;
+    return { by: Object.fromEntries(Object.keys(st.roles).map((id) => [id, isReptile(st.roles[id]) === (st.won === 'reptiles') ? 'won' : 'lost'])) };
+  }
+
   /** O que este celular pode mostrar. A tela do meio da mesa entra aqui com `me` vazio, e só recebe o que a mesa toda já sabe. */
   function viewFor(st, me, roster, isOnline) {
     const host = roster.host();
@@ -439,7 +445,7 @@
     };
   }
 
-  const api = { definition, viewFor, powersFor, barred, GameError, MIN_PLAYERS, MAX_PLAYERS, LIVE, REPTILES, TO_WIN, DECK, HOT, BUTTON, REVOLT, MOTOR, ESTUFA };
+  const api = { definition, results, viewFor, powersFor, barred, GameError, MIN_PLAYERS, MAX_PLAYERS, LIVE, REPTILES, TO_WIN, DECK, HOT, BUTTON, REVOLT, MOTOR, ESTUFA };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ReptilianoSecreto = api;
 })(typeof window !== 'undefined' ? window : globalThis);

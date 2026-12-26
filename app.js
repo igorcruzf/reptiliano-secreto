@@ -29,6 +29,7 @@
     title: N.jogo,
     live: R.LIVE,
     view: (cur, online) => R.viewFor(cur.state, cur.me, cur.roster, online),
+    results: R.results,
     own,
     avatar: true,
     home: homeView,
