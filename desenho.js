@@ -165,7 +165,7 @@ P.ziper=({pele='#F0B48C',pele2='#D98F68',cabelo='#33204F',cabelo2='#4C3272',v1='
   /** Avatar inteiro parado, com a roupa da nave: pés em (0, 0). */
   const avatar = (av, traje, op = {}) => AV.corpo(av, { roupa: () => roupaNave(traje), ...op });
   /** Quanto o cabelo ou o chapéu passa do alto da cabeça, para o nome não encostar. */
-  const alto = (av) => { const a = AV.completa(av); return { cartola: 21, festa: 24, antenas: 21, coroa: 16, cowboy: 11, chapeu: 9, palha: 9, gorro: 14, gato: 13, turbante: 13, bone: 9, bonetras: 9, boina: 10, lenco: 5 }[a.topo] || { coque: 15, moicano: 18, black: 20, alto: 9, espetado: 8, coques: 9, topete: 9, cachos: 9, cacheado: 9 }[a.cabelo] || 0; };
+  const alto = (av) => { const a = AV.completa(av); return { cartola: 21, festa: 24, antenas: 21, coroa: 16, cowboy: 11, chapeu: 9, palha: 9, gorro: 14, gato: 13, turbante: 13, bone: 9, bonetras: 9, boina: 10, lenco: 5 }[a.topo] || { coque: 15, moicano: 18, black: 20, alto: 9, espetado: 8, coques: 9, topete: 9, cachos: 9, cacheado: 9, jogado: 8, bagunca: 9, samurai: 13, cachosfranja: 12, blackcurto: 12, moicacho: 18, twists: 11, puff: 24, pompons: 12, meiopreso: 14, raboalto: 18, rockabilly: 15, coquesfranja: 10 }[a.cabelo] || 0; };
 
   // ------------------------------------------------------------------ a nave inteira, num mundo de 1300 x 800
   const G = { X0: 262, SALA: 140, Y0: 190, CHAO1: 402, FAIXA: 430, SALAO: 466, CHAO2: 612, FIM2: 636, TUBO: [236, 988], CAB: 1014, PILOTO: 1096, COMANDO: [1040, 1122], MOTOR: [246, 331, 416, 501, 586], TOPO: 156, BASE: 672 };
