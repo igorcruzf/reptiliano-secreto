@@ -158,7 +158,7 @@
 
   const codeTiles = (code) => `<div class="code-tiles" role="img" aria-label="Código da sala: ${h(code.split('').join(' '))}">${code.split('').map((c) => `<span>${h(c)}</span>`).join('')}</div>`;
 
-  const peopleList = (st) => `<ul class="people">${st.players.map((p) => `<li class="${p.online && !p.away ? '' : 'off'}">${face(st, p.id)}<b>${h(p.name)}</b><span class="meta">${[
+  const peopleList = (st) => `<ul class="people">${st.players.map((p) => `<li data-pessoa="${h(p.id)}" class="${p.online && !p.away ? '' : 'off'}">${face(st, p.id)}<b>${h(p.name)}</b><span class="meta">${[
     p.id === st.me ? 'você' : '', p.id === st.hostId ? 'organiza' : '', p.away ? 'ausente' : p.online ? '' : 'sem conexão',
   ].filter(Boolean).join(', ')}</span></li>`).join('')}</ul>`;
 
