@@ -50,11 +50,11 @@
     /** As partes do corpo de uma pessoa, feitas quando ela entra na sala. Devolve o nome curto das imagens dela. */
     function vestir(p) {
       const chave = JSON.stringify([p.avatar, p.traje]); if (feitos[chave]) return feitos[chave];
-      const f = (feitos[chave] = { i: 'v' + ++nf, alto: D.alto(p.avatar), sobe: D.AV.subida(p.avatar) * K }), i = f.i, r = D.roupaNave(p.traje);
+      const f = (feitos[chave] = { i: 'v' + ++nf, alto: D.alto(p.avatar), sobe: D.AV.subida(p.avatar) * K, ...D.medida(p.avatar) }), i = f.i, r = D.vestido(p.avatar, p.traje);
       const c = (nome, op) => peca(nome + i, 80, 100, `<g transform="scale(${K})">${D.cabeca(p.avatar, op)}</g>`, 40, 54, 1.5);
       // c: rosto normal, p: piscando, s: susto. Com k na frente, a cabeça que cabe debaixo do quepe ou do capacete.
       f.pronto = Promise.all([c('c', {}), c('p', { olho: 'fechado' }), c('s', { olho: 'susto', boca: 'o' }), c('kc', { chapeu: true }), c('kp', { chapeu: true, olho: 'fechado' }), c('ks', { chapeu: true, olho: 'susto', boca: 'o' }),
-        peca('t' + i, 44, 44, r.tronco, 22, 60, 1.5), peca('b' + i, 18, 36, r.braco, 9, 7, 1.5), peca('l' + i, 28, 34, r.perna, 11, 8, 1.5)]);
+        peca('t' + i, 64, 44, r.tronco, 32, 60, 1.5), peca('b' + i, 18, 36, r.braco, 9, 7, 1.5), peca('l' + i, 40, 34, r.perna, 16, 8, 1.5)]);
       return f;
     }
     /** O rosto de verdade de quem é Reptiliano: a pele abre no meio, e o Basilisco tira tudo. Só existe depois que a partida acaba. */
@@ -161,21 +161,22 @@
       if (b.tubo > 0 && b.tubo < 1) { bE = 130; bD = -130; pE = 10; pD = -10; giro = Math.sin(b.tubo * Math.PI * 2) * .12; }
       if (op.rosto) rosto = op.rosto;
       else if (rosto === 'c' && (agora + b.pisca) % 3900 < 130) rosto = 'p';
-      const gr = Math.PI / 180;
+      const gr = Math.PI / 180, { bx, pernas, abre } = b.f; // corpo mais largo ou mais fino: onde cada parte se prende
+      if (Math.abs(bE) < 75) bE += abre; if (Math.abs(bD) < 75) bD -= abre;
       c.save(); c.scale(b.lado * (op.esc || 1), op.esc || 1); c.translate(0, y); c.rotate(giro);
       const parte = (nome, x, yy, a, vira) => { c.save(); c.translate(x, yy); c.rotate(a * gr); if (vira) c.scale(-1, 1); poe(c, nome); c.restore(); };
       // parado, um pé é o espelho do outro; andando ou sentado, os dois apontam para o mesmo lado
-      parte(`l${i}`, -7.6, -20, pE, w < .15 && !b.assento && pose !== 'maca'); parte(`l${i}`, 7.6, -20, pD);
+      parte(`l${i}`, -pernas, -20, pE, w < .15 && !b.assento && pose !== 'maca'); parte(`l${i}`, pernas, -20, pD);
       c.save(); c.translate(0, resp * .5); poe(c, `t${i}`); c.restore();
       const braco = (x, a, frente) => { if (Math.abs(a) > 75 === frente) parte(`b${i}`, x, -45 + resp, a); }; // levantado, passa na frente da cabeça
-      braco(-16, bE, false); braco(16, bD, false);
+      braco(-bx, bE, false); braco(bx, bD, false);
       c.save(); c.translate(0, -52 + resp); c.rotate(cab * gr); { const r = op.vira > .5 && img['r' + i]; if (op.vira > 0 && op.vira < 1) c.scale(Math.max(.05, Math.abs(Math.cos(op.vira * Math.PI))), 1); poe(c, r ? 'r' + i : `${op.quepe > .5 ? 'k' : ''}${rosto}${i}`, 0, -20 + cy); }
       if (op.quepe) { const q = op.quepe; c.save(); c.globalAlpha *= lim(q * 3); poe(c, op.chapeu || 'quepe', 0, -20 - b.f.sobe - (1 - q) * 30); c.restore(); }
       c.restore();
       if (op.placa) { // a plaquinha do voto acompanha a mão
-        const q = salta(lim((agora - b.tPose) / 320)), a = mis(-10, -168, q) * gr; c.save(); c.translate(16 - Math.sin(a) * 24, -45 + Math.cos(a) * 24); c.scale(b.lado, 1); placaVoto(c, op.placa, q, b); c.restore();
+        const q = salta(lim((agora - b.tPose) / 320)), a = mis(-10, -168, q) * gr; c.save(); c.translate(bx - Math.sin(a) * 24, -45 + Math.cos(a) * 24); c.scale(b.lado, 1); placaVoto(c, op.placa, q, b); c.restore();
       }
-      braco(-16, bE, true); braco(16, bD, true);
+      braco(-bx, bE, true); braco(bx, bD, true);
       c.restore();
     }
     function placaVoto(c, p, q, b) {
