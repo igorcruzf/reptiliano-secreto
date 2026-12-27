@@ -97,9 +97,13 @@
     const xSala = (k) => G.X0 + k * G.SALA;
     const chao = (d) => d ? G.CHAO2 : G.CHAO1;
     const perto = (x) => G.TUBO.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a);
-    /** Caminho até (x, andar): anda, sobe ou desce flutuando pelo tubo, anda. */
-    function rota(b, x, d) { const l = []; if (b.d !== d) { const tb = Math.abs(perto(b.x) - b.x) + Math.abs(perto(b.x) - x) <= 760 ? perto(b.x) : perto(x); l.push({ a: 'vai', x: tb }, { a: 'tubo', d }); } l.push({ a: 'vai', x }); return l; }
-    const manda = (b, l, pressa = 1) => { b.assento = null; b.fila = l; b.pressa = pressa; b.pose = null; b.posto = null; b.tPasso = agora; };
+    /** O trecho de tubo que a pessoa está fazendo agora, se ela está entre os dois andares. */
+    const noTubo = (b) => (b.tubo > 0 && b.fila[0] && b.fila[0].a === 'tubo' ? b.fila[0] : null);
+    const tempoTubo = (pressa) => 900 / Math.max(1, pressa * .7);
+    /** Caminho até (x, andar): anda, sobe ou desce flutuando pelo tubo, anda. Quem está no tubo parte do andar em que vai chegar. */
+    function rota(b, x, d) { const l = [], no = noTubo(b); if ((no ? no.d : b.d) !== d) { const tb = Math.abs(perto(b.x) - b.x) + Math.abs(perto(b.x) - x) <= 760 ? perto(b.x) : perto(x); l.push({ a: 'vai', x: tb }, { a: 'tubo', d }); } l.push({ a: 'vai', x }); return l; }
+    /** Dá uma fila nova de passos. Quem está no tubo termina esse trecho antes: largar no meio deixava a pessoa parada entre os andares. */
+    const manda = (b, l, pressa = 1) => { const no = noTubo(b); if (no) no.t0 = agora - b.tubo * tempoTubo(pressa); b.assento = null; b.fila = no ? [no, ...l] : l; b.pressa = pressa; b.pose = null; b.posto = null; b.tPasso = agora; };
     const vao = (b, x, d) => { let v = 200; gente.forEach((o) => { if (o !== b && !o.fora && o.posto === null && (o.vaiD ?? o.d) === d) v = Math.min(v, Math.abs((o.vaiX ?? o.x) - x)); }); return v; };
     let zona = null; // a sala em que uma cena está acontecendo: quem não faz parte não passa por ela
     const naZona = (x) => zona && x > zona[0] && x < zona[1];
@@ -130,7 +134,7 @@
       if (b.fora) return;
       if (a) {
         if (a.a === 'vai') { const dx = a.x - b.x, v = 62 * b.pressa * dt / 1000; if (Math.abs(dx) <= v) { b.x = a.x; b.fila.shift(); b.tPasso = agora; } else { b.x += Math.sign(dx) * v; b.lado = Math.sign(dx); quer = 1; b.passo += dt / 1000 * (4.6 + 4.2 * b.pressa); } }
-        else if (a.a === 'tubo') { if (a.t0 === undefined) { a.t0 = agora; a.de = b.d; } const t = fase(agora, a.t0, a.t0 + 900 / Math.max(1, b.pressa * .7)); b.tubo = t; b.y = (chao(a.d) - chao(a.de)) * suave(t); if (t >= 1) { b.d = a.d; b.y = 0; b.tubo = 0; b.fila.shift(); b.tPasso = agora; } }
+        else if (a.a === 'tubo') { if (a.t0 === undefined) { a.t0 = agora; a.de = b.d; } const t = fase(agora, a.t0, a.t0 + tempoTubo(b.pressa)); b.tubo = t; b.y = (chao(a.d) - chao(a.de)) * suave(t); if (t >= 1) { b.d = a.d; b.y = 0; b.tubo = 0; b.fila.shift(); b.tPasso = agora; } }
         else if (a.a === 'espera') { if (agora - b.tPasso > a.ms || b.livre && agora - b.tPasso > 500 && [...gente.values()].some((o) => o !== b && !o.fora && o.d === b.d && o.andando < .1 && b.andando < .1 && o.faixa < b.faixa && Math.abs(o.x - b.x) < 36)) { b.fila.shift(); b.tPasso = agora; } }
         else if (a.a === 'pose') { if (b.pose !== a.p) { b.pose = a.p; b.tPose = agora; } if (agora - b.tPose > a.ms) { b.pose = null; b.fila.shift(); b.tPasso = agora; } }
         else if (a.a === 'senta') { if (!b.assento) { b.assento = a; b.lado = 1; b.tPose = agora; } if (agora - b.tPose > a.ms) { b.assento = null; b.fila.shift(); b.tPasso = agora; } }
@@ -273,7 +277,7 @@
       if (c.tipo === 'espaco') { if (t < 4300) miraSala(c.sala); else inteira(); if (t > 4200 && !c.saiu) { c.saiu = true; vaiPraFora(gente.get(c.quem)); } }
       if (t > c.dur) { cena = null; zona = null; if (!junta(E)) gente.forEach((b, id) => { b.pose = null; if (b.fora || cenaCom(id)) return; if (!((E.fase === 'capitao' || E.fase === 'engenheiro') && E.cargo.includes(id))) { b.posto = b.vai = null; b.livre = true; } }); }
     }
-    function vaiPraFora(b, ja) { b.livre = false; b.fila = []; b.assento = null; b.posto = null; b.fora = { t: ja ? -1e9 : agora, x0: xSala(cena && cena.sala || 3) + 70 }; }
+    function vaiPraFora(b, ja) { b.livre = false; b.fila = []; b.tubo = b.y = 0; b.assento = null; b.posto = null; b.fora = { t: ja ? -1e9 : agora, x0: xSala(cena && cena.sala || 3) + 70 }; }
 
     // -------------------------------------------------------------- desenha
     function quadro(c, W, H, t) {
